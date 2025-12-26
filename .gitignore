@@ -1,0 +1,94 @@
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Environment files
+.env
+.env.local
+.env.*.local
+*.env
+boilerplate/backend/.env
+boilerplate/frontend/.env
+
+# Node / Frontend
+node_modules/
+boilerplate/frontend/node_modules/
+boilerplate/frontend/dist/
+boilerplate/frontend/build/
+.eslintcache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+boilerplate/backend/venv/
+boilerplate/backend/env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Database
+db.sqlite3
+*.db
+*.sqlite3
+
+# Django specific
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+boilerplate/backend/media/
+boilerplate/backend/staticfiles/
+
+# IDE files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Logs
+*.log
+logs/
+boilerplate/backend/logs/
+docs/01-project-setup-architecture.md
+docs/02-database-design.md
+docs/03-authentication.md
+docs/04-rbac-permissions.md
+docs/05-multi-tenancy.md
+docs/06-payment-integration.md
+docs/07-api-design-best-practices.md
+docs/08-frontend-architecture.md
+docs/09-testing-strategies.md
+docs/10-security-best-practices.md
+docs/11-deployment-devops.md
+docs/12-file-upload-storage.md
+docs/13-realtime-websockets.md
+docs/14-email-notifications.md
+docs/15-performance-optimization.md
+docs/16-monitoring-logging.md
+docs/list.md
+docs/README.md
