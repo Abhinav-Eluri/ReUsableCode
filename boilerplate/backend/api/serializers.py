@@ -5,9 +5,26 @@ from rest_framework_simplejwt.tokens import RefreshToken
 User = get_user_model()
 
 class UserSerializer(serializers.ModelSerializer):
+    permissions = serializers.SerializerMethodField()
+    avatar_url = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'is_2fa_enabled']
+        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'avatar', 'avatar_url', 'timezone', 'date_format', 'is_2fa_enabled', 'permissions']
+        read_only_fields = ['avatar_url', 'permissions']
+
+    def get_permissions(self, obj):
+        from .access_control import get_user_permissions
+        return list(get_user_permissions(obj))
+
+    def get_avatar_url(self, obj):
+        if obj.avatar:
+            request = self.context.get('request')
+            if request:
+                return request.build_absolute_uri(obj.avatar.url)
+            return obj.avatar.url
+        return None
+
 
 class RegisterSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
@@ -27,3 +44,56 @@ class RegisterSerializer(serializers.ModelSerializer):
             last_name=validated_data['last_name']
         )
         return user
+class RoleSerializer(serializers.ModelSerializer):
+    class Meta:
+        from .models import Role
+        model = Role
+        fields = ['id', 'name', 'description']
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    roles = RoleSerializer(many=True, read_only=True)
+    role_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        write_only=True,
+        required=False
+    )
+
+    class Meta:
+        model = User
+        fields = ['id', 'email', 'first_name', 'last_name', 'roles', 'role_ids', 'is_active']
+
+    def update(self, instance, validated_data):
+        role_ids = validated_data.pop('role_ids', None)
+        if role_ids is not None:
+            from .models import Role
+            roles = Role.objects.filter(id__in=role_ids)
+            instance.roles.set(roles)
+        return super().update(instance, validated_data)
+
+class FileAssetSerializer(serializers.ModelSerializer):
+    class Meta:
+        from .models import FileAsset
+        model = FileAsset
+        fields = ['id', 'file', 'file_name', 'file_type', 'file_size', 'is_image', 'created_at']
+        read_only_fields = ['file_name', 'file_type', 'file_size', 'is_image', 'created_at']
+
+    def validate_file(self, value):
+        # File size limit: 10MB
+        if value.size > 10 * 1024 * 1024:
+            raise serializers.ValidationError("File size cannot exceed 10MB.")
+        
+        # Allowed file types
+        allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf', 'text/plain', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+        if value.content_type not in allowed_types:
+            raise serializers.ValidationError(f"File type {value.content_type} is not allowed.")
+            
+        return value
+
+    def create(self, validated_data):
+        file_obj = validated_data['file']
+        validated_data['file_name'] = file_obj.name
+        validated_data['file_type'] = file_obj.content_type
+        validated_data['file_size'] = file_obj.size
+        validated_data['is_image'] = file_obj.content_type.startswith('image/')
+        return super().create(validated_data)
+

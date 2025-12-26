@@ -124,6 +124,15 @@ class RegisterView(generics.CreateAPIView):
 
     def perform_create(self, serializer):
         user = serializer.save()
+        
+        # Assign default 'User' role
+        try:
+            from .models import Role
+            user_role = Role.objects.get(name='User')
+            user.roles.add(user_role)
+        except Role.DoesNotExist:
+            pass
+
         # Send verification email
         token = EmailVerificationToken.objects.create(user=user)
         verification_link = f"{settings.FRONTEND_URL}/verify-email/{token.token}"
@@ -225,10 +234,27 @@ class ResetPasswordView(APIView):
 # --- User Detail ---
 class UserDetailView(APIView):
     permission_classes = [IsAuthenticated]
+    required_permission = 'user:read'
+
+    def get_permissions(self):
+        from .permissions import HasRBACPermission
+        if self.request.method == 'PATCH':
+            self.required_permission = 'user:write'
+        else:
+            self.required_permission = 'user:read'
+        return [IsAuthenticated(), HasRBACPermission()]
 
     def get(self, request):
-        serializer = UserSerializer(request.user)
+        serializer = UserSerializer(request.user, context={'request': request})
         return Response(serializer.data)
+
+    def patch(self, request):
+        serializer = UserSerializer(request.user, data=request.data, partial=True, context={'request': request})
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
 
 # --- Magic Link (Passwordless) Login ---
 class SendMagicLinkView(APIView):
@@ -296,6 +322,15 @@ class VerifyMagicLinkView(APIView):
         if created:
             # Set unusable password for new magic link users
             user.set_unusable_password()
+            
+            # Assign default 'User' role
+            try:
+                from .models import Role
+                user_role = Role.objects.get(name='User')
+                user.roles.add(user_role)
+            except Role.DoesNotExist:
+                pass
+                
             user.save()
         
         # Delete the token
@@ -339,3 +374,107 @@ class SetPasswordView(APIView):
         user.save()
         
         return Response({'message': 'Password set successfully'})
+
+class ChangePasswordView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        user = request.user
+        old_password = request.data.get('old_password')
+        new_password = request.data.get('new_password')
+
+        if not old_password or not new_password:
+            return Response({'error': 'Both old and new passwords are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        if not user.check_password(old_password):
+            return Response({'error': 'Incorrect old password'}, status=status.HTTP_400_BAD_REQUEST)
+
+        user.set_password(new_password)
+        user.save()
+        return Response({'message': 'Password changed successfully'})
+
+
+# --- Admin Views ---
+from .permissions import HasRBACPermission
+from .serializers import AdminUserSerializer, RoleSerializer
+from .models import Role
+
+class AdminUserListView(generics.ListAPIView):
+    queryset = User.objects.all().order_by('-id')
+    serializer_class = AdminUserSerializer
+    permission_classes = [IsAuthenticated, HasRBACPermission]
+    required_permission = 'system:admin'
+
+class AdminUserDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = User.objects.all()
+    serializer_class = AdminUserSerializer
+    permission_classes = [IsAuthenticated, HasRBACPermission]
+    required_permission = 'system:admin'
+
+class AdminRoleListView(generics.ListAPIView):
+    queryset = Role.objects.all()
+    serializer_class = RoleSerializer
+    permission_classes = [IsAuthenticated, HasRBACPermission]
+    required_permission = 'system:admin'
+
+# --- File Management ---
+from rest_framework import viewsets
+from .serializers import FileAssetSerializer
+from .models import FileAsset
+
+class FileAssetViewSet(viewsets.ModelViewSet):
+    serializer_class = FileAssetSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return FileAsset.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+# --- Global Search ---
+from django.db.models import Q
+
+class GlobalSearchView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        query = request.query_params.get('q', '')
+        if not query:
+            return Response({'results': []})
+
+        results = []
+
+        # Search Files
+        files = FileAsset.objects.filter(
+            user=request.user
+        ).filter(
+            Q(file_name__icontains=query) | Q(file_type__icontains=query)
+        )[:5]
+        
+        for f in files:
+            results.append({
+                'type': 'file',
+                'id': f.id,
+                'title': f.file_name,
+                'subtitle': f.file_type,
+                'url': f.file.url if f.file else '',
+                'is_image': f.is_image
+            })
+
+        # Add other models here (e.g., Users if admin)
+        if request.user.roles.filter(name='Admin').exists():
+            users = User.objects.filter(
+                Q(email__icontains=query) | Q(first_name__icontains=query) | Q(last_name__icontains=query)
+            )[:5]
+            for u in users:
+                results.append({
+                    'type': 'user',
+                    'id': u.id,
+                    'title': f"{u.first_name} {u.last_name}",
+                    'subtitle': u.email,
+                    'url': f"/admin/users/{u.id}"
+                })
+
+        return Response({'results': results})
+

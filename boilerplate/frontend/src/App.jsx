@@ -10,12 +10,17 @@ import { MagicLinkVerifyPage } from '@/pages/auth/MagicLinkVerifyPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { TwoFactorSetupPage } from '@/pages/TwoFactorSetupPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
+import { AdminUsersPage } from '@/pages/AdminUsersPage';
+import { ProfilePage } from '@/pages/ProfilePage';
+import ComponentsDemo from '@/pages/ComponentsDemo';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ServerErrorPage } from '@/pages/ServerErrorPage';
+
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { PublicOnlyRoute } from "@/components/PublicOnlyRoute"
+import { usePermissions } from "@/hooks/usePermissions"
 
 const Dashboard = () => (
   <DashboardLayout>
@@ -44,6 +49,14 @@ const ProtectedRoute = () => {
     return <Outlet />;
 };
 
+const AdminRoute = () => {
+    const { hasPermission } = usePermissions();
+    if (!hasPermission('system:admin')) {
+        return <Navigate to="/dashboard" replace />;
+    }
+    return <Outlet />;
+};
+
 function App() {
   return (
     <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
@@ -67,7 +80,16 @@ function App() {
               <Route element={<ProtectedRoute />}>
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/two-factor-setup" element={<TwoFactorSetupPage />} />
+                  <Route path="/demo" element={<ComponentsDemo />} />
+
+                  
+                  {/* Admin Only Routes */}
+                  <Route element={<AdminRoute />}>
+                      <Route path="/admin/users" element={<AdminUsersPage />} />
+                  </Route>
+                  
                   <Route path="/" element={<Navigate to="/dashboard" replace />} />
               </Route>
               

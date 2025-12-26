@@ -13,7 +13,15 @@ from .views import (
     SendMagicLinkView,
     VerifyMagicLinkView,
     SetPasswordView,
+    AdminUserListView,
+    AdminUserDetailView,
+    AdminRoleListView,
+    FileAssetViewSet,
+    GlobalSearchView,
+    ChangePasswordView,
 )
+
+
 from rest_framework_simplejwt.views import TokenRefreshView
 
 urlpatterns = [
@@ -42,4 +50,20 @@ urlpatterns = [
     
     # Onboarding
     path('auth/onboarding/set-password/', SetPasswordView.as_view(), name='auth_set_password'),
+    
+    # Admin
+    path('admin/users/', AdminUserListView.as_view(), name='admin_user_list'),
+    path('admin/users/<int:pk>/', AdminUserDetailView.as_view(), name='admin_user_detail'),
+    path('admin/roles/', AdminRoleListView.as_view(), name='admin_role_list'),
+    
+    # Files
+    path('files/', FileAssetViewSet.as_view({'get': 'list', 'post': 'create'}), name='file_list'),
+    path('files/<int:pk>/', FileAssetViewSet.as_view({'get': 'retrieve', 'delete': 'destroy'}), name='file_detail'),
+    
+    # Search
+    path('search/', GlobalSearchView.as_view(), name='global_search'),
+    # Settings / Account
+    path('auth/change-password/', ChangePasswordView.as_view(), name='auth_change_password'),
 ]
+
+

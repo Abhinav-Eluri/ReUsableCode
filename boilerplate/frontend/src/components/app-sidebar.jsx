@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Home, Settings, User, LogOut, ChartPie } from "lucide-react"
+import { Home, Settings, User, LogOut, ChartPie, Shield } from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   Sidebar,
@@ -18,6 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { ModeToggle } from "@/components/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/AuthContext"
+import { RBACWrapper } from "@/components/RBACWrapper"
 
 const items = [
   {
@@ -34,6 +35,14 @@ const items = [
     title: "Settings",
     url: "/settings",
     icon: Settings,
+  },
+]
+
+const adminItems = [
+  {
+    title: "User Management",
+    url: "/admin/users",
+    icon: Shield,
   },
 ]
 
@@ -83,6 +92,30 @@ export function AppSidebar({ ...props }) {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+
+        <RBACWrapper permission="system:admin">
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {adminItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton 
+                      asChild 
+                      isActive={location.pathname === item.url}
+                      tooltip={item.title}
+                    >
+                      <Link to={item.url}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </RBACWrapper>
       </SidebarContent>
       <SidebarFooter>
           <div className="p-2 space-y-2">
