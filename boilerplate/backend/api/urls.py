@@ -19,6 +19,7 @@ from .views import (
     FileAssetViewSet,
     GlobalSearchView,
     ChangePasswordView,
+    ReportIssueView,
 )
 
 
@@ -64,6 +65,9 @@ urlpatterns = [
     path('search/', GlobalSearchView.as_view(), name='global_search'),
     # Settings / Account
     path('auth/change-password/', ChangePasswordView.as_view(), name='auth_change_password'),
+    
+    # Issue Reporting
+    path('issues/report/', ReportIssueView.as_view(), name='report_issue'),
 ]
 
 

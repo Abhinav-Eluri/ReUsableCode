@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Home, Settings, User, LogOut, ChartPie, Shield, CreditCard } from "lucide-react"
+import { Home, Settings, User, LogOut, ChartPie, Shield, CreditCard, Bug } from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   Sidebar,
@@ -19,6 +19,7 @@ import { ModeToggle } from "@/components/mode-toggle"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/context/AuthContext"
 import { RBACWrapper } from "@/components/RBACWrapper"
+import { ReportIssueDialog } from "@/components/ReportIssueDialog"
 
 const items = [
   {
@@ -138,6 +139,15 @@ export function AppSidebar({ ...props }) {
                 <LogOut className="h-4 w-4" />
                 <span className="group-data-[collapsible=icon]:hidden">Logout</span>
              </Button>
+             <ReportIssueDialog>
+                <Button 
+                   variant="outline" 
+                   className="w-full justify-start gap-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+                >
+                   <Bug className="h-4 w-4" />
+                   <span className="group-data-[collapsible=icon]:hidden">Report Issue</span>
+                </Button>
+             </ReportIssueDialog>
           </div>
       </SidebarFooter>
       <SidebarRail />

@@ -97,3 +97,22 @@ class FileAssetSerializer(serializers.ModelSerializer):
         validated_data['is_image'] = file_obj.content_type.startswith('image/')
         return super().create(validated_data)
 
+
+class IssueReportSerializer(serializers.ModelSerializer):
+    class Meta:
+        from .models import IssueReport
+        model = IssueReport
+        fields = ['id', 'title', 'description', 'category', 'status', 'screenshot', 'created_at']
+        read_only_fields = ['status', 'created_at']
+
+    def validate_screenshot(self, value):
+        if value:
+            # File size limit: 5MB for screenshots
+            if value.size > 5 * 1024 * 1024:
+                raise serializers.ValidationError("Screenshot size cannot exceed 5MB.")
+            
+            # Only allow image types
+            allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+            if value.content_type not in allowed_types:
+                raise serializers.ValidationError(f"File type {value.content_type} is not allowed. Only images are accepted.")
+        return value

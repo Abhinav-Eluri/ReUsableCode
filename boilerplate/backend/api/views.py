@@ -479,3 +479,20 @@ class GlobalSearchView(APIView):
 
         return Response({'results': results})
 
+
+# --- Issue Reporting ---
+from rest_framework.parsers import MultiPartParser, FormParser
+from .serializers import IssueReportSerializer
+
+class ReportIssueView(generics.CreateAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = IssueReportSerializer
+    parser_classes = [MultiPartParser, FormParser]
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+    def create(self, request, *args, **kwargs):
+        response = super().create(request, *args, **kwargs)
+        response.data['message'] = 'Issue reported successfully. Thank you for your feedback!'
+        return response
