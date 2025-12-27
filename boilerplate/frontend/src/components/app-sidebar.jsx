@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Home, Settings, User, LogOut, ChartPie, Shield, CreditCard, Bug } from "lucide-react"
+import { Home, Settings, User, LogOut, ChartPie, Shield, CreditCard, Bug, Webhook } from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   Sidebar,
@@ -49,6 +49,11 @@ const adminItems = [
     title: "User Management",
     url: "/admin/users",
     icon: Shield,
+  },
+  {
+    title: "Webhook Events",
+    url: "/admin/webhooks",
+    icon: Webhook,
   },
 ]
 

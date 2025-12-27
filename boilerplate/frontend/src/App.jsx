@@ -11,6 +11,7 @@ import { SettingsPage } from '@/pages/SettingsPage';
 import { TwoFactorSetupPage } from '@/pages/TwoFactorSetupPage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { AdminUsersPage } from '@/pages/AdminUsersPage';
+import { WebhookEventsPage } from '@/pages/WebhookEventsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import ComponentsDemo from '@/pages/ComponentsDemo';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -93,6 +94,7 @@ function App() {
                   {/* Admin Only Routes */}
                   <Route element={<AdminRoute />}>
                       <Route path="/admin/users" element={<AdminUsersPage />} />
+                      <Route path="/admin/webhooks" element={<WebhookEventsPage />} />
                   </Route>
                   
                   <Route path="/" element={<Navigate to="/dashboard" replace />} />

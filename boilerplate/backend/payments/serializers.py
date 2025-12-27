@@ -2,7 +2,8 @@
 Serializers for payment-related models.
 """
 from rest_framework import serializers
-from .models import Plan, Subscription, Payment
+from .models import Plan, Subscription, Payment, WebhookEvent
+
 
 
 class PlanSerializer(serializers.ModelSerializer):
@@ -98,3 +99,23 @@ class SubscriptionCreateSerializer(serializers.Serializer):
         except Plan.DoesNotExist:
             raise serializers.ValidationError("Plan not found or inactive.")
         return value
+
+
+class WebhookEventSerializer(serializers.ModelSerializer):
+    """Serializer for WebhookEvent model."""
+    
+    class Meta:
+        model = WebhookEvent
+        fields = [
+            'id',
+            'stripe_event_id',
+            'event_type',
+            'payload',
+            'status',
+            'error_message',
+            'processed_at',
+            'created_at',
+            'replay_count',
+        ]
+        read_only_fields = fields
+

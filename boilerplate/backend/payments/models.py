@@ -114,3 +114,28 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class WebhookEvent(models.Model):
+    """Stores incoming webhook events for auditing and replay."""
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('processed', 'Processed'),
+        ('failed', 'Failed'),
+    ]
+    
+    stripe_event_id = models.CharField(max_length=255, unique=True)
+    event_type = models.CharField(max_length=100, db_index=True)
+    payload = models.JSONField()  # Full event payload
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', db_index=True)
+    error_message = models.TextField(blank=True, null=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    replay_count = models.IntegerField(default=0)
+
+    def __str__(self):
+        return f"{self.event_type} - {self.stripe_event_id} ({self.status})"
+
+    class Meta:
+        ordering = ['-created_at']
+

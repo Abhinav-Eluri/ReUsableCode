@@ -1,0 +1,29 @@
+# Features
+
+- Authentication (JWT)
+- Two-Factor Authentication (2FA/TOTP)
+- Email Verification
+- Password Reset
+- Magic Link Login (Passwordless)
+- User Registration
+- User Profile Management
+- Avatar Upload
+- Role-Based Access Control (RBAC)
+- Permissions Management
+- OAuth (Google, GitHub)
+- Stripe Payment Integration
+- Subscription Management
+- Checkout (Stripe Checkout Sessions)
+- Payment History
+- Free Trial Support
+- Webhook Handling (Stripe)
+- Webhook Replay UI (Admin)
+- File Upload/Management
+- Report Issue Feature
+- Date Format Preference
+- Timezone Settings
+- Admin User Management
+- Rate Limiting
+- Dark Mode/Theme Toggle
+- Command Menu (⌘K)
+- Responsive Design

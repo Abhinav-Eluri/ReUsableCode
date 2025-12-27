@@ -28,4 +28,10 @@ urlpatterns = [
     
     # Webhooks
     path('webhooks/stripe/', views.StripeWebhookView.as_view(), name='stripe-webhook'),
+    
+    # Webhook Events Admin (Admin only)
+    path('webhook-events/', views.WebhookEventListView.as_view(), name='webhook-events-list'),
+    path('webhook-events/<int:pk>/', views.WebhookEventDetailView.as_view(), name='webhook-event-detail'),
+    path('webhook-events/<int:pk>/replay/', views.WebhookEventReplayView.as_view(), name='webhook-event-replay'),
 ]
+

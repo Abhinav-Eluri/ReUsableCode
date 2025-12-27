@@ -12,15 +12,19 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
 
-from .models import Plan, Subscription, Payment
+from .models import Plan, Subscription, Payment, WebhookEvent
 from .serializers import (
     PlanSerializer,
     SubscriptionSerializer,
     PaymentSerializer,
     CreatePaymentIntentSerializer,
     SubscriptionCreateSerializer,
+    WebhookEventSerializer,
 )
 from . import stripe_utils
+from rest_framework.pagination import PageNumberPagination
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters
 
 logger = logging.getLogger(__name__)
 
@@ -395,27 +399,52 @@ class StripeWebhookView(APIView):
         event_type = event['type']
         data = event['data']['object']
         
+        # Store the webhook event for auditing and replay
+        webhook_event, created = WebhookEvent.objects.get_or_create(
+            stripe_event_id=event['id'],
+            defaults={
+                'event_type': event_type,
+                'payload': event,
+                'status': 'pending'
+            }
+        )
+        
+        # Skip if already processed (idempotency)
+        if not created and webhook_event.status == 'processed':
+            logger.info(f"Webhook event {event['id']} already processed, skipping")
+            return Response({'received': True})
+        
         try:
-            if event_type == 'payment_intent.succeeded':
-                self._handle_payment_succeeded(data)
-            elif event_type == 'payment_intent.payment_failed':
-                self._handle_payment_failed(data)
-            elif event_type == 'customer.subscription.updated':
-                self._handle_subscription_updated(data)
-            elif event_type == 'customer.subscription.deleted':
-                self._handle_subscription_deleted(data)
-            elif event_type == 'customer.subscription.trial_will_end':
-                self._handle_trial_will_end(data)
-            elif event_type == 'invoice.payment_succeeded':
-                self._handle_invoice_paid(data)
-            elif event_type == 'setup_intent.succeeded':
-                self._handle_setup_intent_succeeded(data)
-            elif event_type == 'checkout.session.completed':
-                self._handle_checkout_completed(data)
+            self._process_event(event_type, data)
+            webhook_event.status = 'processed'
+            webhook_event.processed_at = timezone.now()
+            webhook_event.save()
         except Exception as e:
             logger.error(f"Error handling webhook event {event_type}: {str(e)}")
+            webhook_event.status = 'failed'
+            webhook_event.error_message = str(e)
+            webhook_event.save()
         
         return Response({'received': True})
+    
+    def _process_event(self, event_type, data):
+        """Process webhook event based on type."""
+        if event_type == 'payment_intent.succeeded':
+            self._handle_payment_succeeded(data)
+        elif event_type == 'payment_intent.payment_failed':
+            self._handle_payment_failed(data)
+        elif event_type == 'customer.subscription.updated':
+            self._handle_subscription_updated(data)
+        elif event_type == 'customer.subscription.deleted':
+            self._handle_subscription_deleted(data)
+        elif event_type == 'customer.subscription.trial_will_end':
+            self._handle_trial_will_end(data)
+        elif event_type == 'invoice.payment_succeeded':
+            self._handle_invoice_paid(data)
+        elif event_type == 'setup_intent.succeeded':
+            self._handle_setup_intent_succeeded(data)
+        elif event_type == 'checkout.session.completed':
+            self._handle_checkout_completed(data)
     
     def _handle_payment_succeeded(self, data):
         """Handle successful payment."""
@@ -599,3 +628,101 @@ class StripeConfigView(APIView):
         return Response({
             'publishable_key': settings.STRIPE_PUBLISHABLE_KEY,
         })
+
+
+class IsAdminUser:
+    """Custom permission to check for admin role."""
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        return request.user.roles.filter(permissions__name='system:admin').exists()
+
+
+class WebhookEventPagination(PageNumberPagination):
+    page_size = 20
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
+class WebhookEventListView(generics.ListAPIView):
+    """List all webhook events (Admin only)."""
+    serializer_class = WebhookEventSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = WebhookEventPagination
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filterset_fields = ['status', 'event_type']
+    search_fields = ['stripe_event_id', 'event_type']
+    ordering_fields = ['created_at', 'processed_at', 'status']
+    ordering = ['-created_at']
+    
+    def get_queryset(self):
+        # Check if user has admin permission
+        if not self.request.user.roles.filter(permissions__name='system:admin').exists():
+            return WebhookEvent.objects.none()
+        return WebhookEvent.objects.all()
+
+
+class WebhookEventDetailView(generics.RetrieveAPIView):
+    """Get webhook event details (Admin only)."""
+    serializer_class = WebhookEventSerializer
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        if not self.request.user.roles.filter(permissions__name='system:admin').exists():
+            return WebhookEvent.objects.none()
+        return WebhookEvent.objects.all()
+
+
+class WebhookEventReplayView(APIView):
+    """Replay a webhook event (Admin only)."""
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request, pk):
+        # Check admin permission
+        if not request.user.roles.filter(permissions__name='system:admin').exists():
+            return Response(
+                {'error': 'Permission denied'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        try:
+            webhook_event = WebhookEvent.objects.get(pk=pk)
+        except WebhookEvent.DoesNotExist:
+            return Response(
+                {'error': 'Webhook event not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        # Extract event data and replay
+        event = webhook_event.payload
+        event_type = event['type']
+        data = event['data']['object']
+        
+        # Create a temporary StripeWebhookView instance to process
+        webhook_view = StripeWebhookView()
+        
+        try:
+            webhook_view._process_event(event_type, data)
+            webhook_event.status = 'processed'
+            webhook_event.processed_at = timezone.now()
+            webhook_event.replay_count += 1
+            webhook_event.error_message = None
+            webhook_event.save()
+            
+            return Response({
+                'success': True,
+                'message': f'Successfully replayed event {webhook_event.stripe_event_id}',
+                'event': WebhookEventSerializer(webhook_event).data
+            })
+        except Exception as e:
+            webhook_event.status = 'failed'
+            webhook_event.error_message = str(e)
+            webhook_event.replay_count += 1
+            webhook_event.save()
+            
+            return Response({
+                'success': False,
+                'message': f'Failed to replay event: {str(e)}',
+                'event': WebhookEventSerializer(webhook_event).data
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
