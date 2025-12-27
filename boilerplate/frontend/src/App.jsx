@@ -15,6 +15,7 @@ import { ProfilePage } from '@/pages/ProfilePage';
 import ComponentsDemo from '@/pages/ComponentsDemo';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ServerErrorPage } from '@/pages/ServerErrorPage';
+import { PricingPage, CheckoutPage, BillingDashboard } from '@/pages/billing';
 
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ThemeProvider } from "@/components/theme-provider"
@@ -75,6 +76,7 @@ function App() {
               <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
               <Route path="/magic-login/:token" element={<MagicLinkVerifyPage />} />
               <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/pricing" element={<PricingPage />} />
               
               {/* Protected Routes */}
               <Route element={<ProtectedRoute />}>
@@ -83,7 +85,10 @@ function App() {
                   <Route path="/profile" element={<ProfilePage />} />
                   <Route path="/two-factor-setup" element={<TwoFactorSetupPage />} />
                   <Route path="/demo" element={<ComponentsDemo />} />
-
+                  
+                  {/* Billing Routes */}
+                  <Route path="/billing" element={<BillingDashboard />} />
+                  <Route path="/checkout/:planId" element={<CheckoutPage />} />
                   
                   {/* Admin Only Routes */}
                   <Route element={<AdminRoute />}>
@@ -105,3 +110,4 @@ function App() {
 }
 
 export default App;
+

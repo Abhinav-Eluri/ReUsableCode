@@ -315,7 +315,6 @@ class VerifyMagicLinkView(APIView):
             defaults={
                 'username': email,
                 'is_email_verified': True,
-                'needs_onboarding': True,  # New user needs to set password
             }
         )
         
@@ -346,10 +345,12 @@ class VerifyMagicLinkView(APIView):
         
         # Issue tokens
         refresh = RefreshToken.for_user(user)
+        # New magic link users need to set a password
+        needs_password_setup = not user.has_usable_password()
         return Response({
             'refresh': str(refresh),
             'access': str(refresh.access_token),
-            'needs_onboarding': user.needs_onboarding,
+            'needs_password_setup': needs_password_setup,
         })
 
 # --- Onboarding (Set Password) ---

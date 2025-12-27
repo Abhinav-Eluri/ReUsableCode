@@ -36,6 +36,7 @@ class User(AbstractUser):
     totp_secret = models.CharField(max_length=32, null=True, blank=True)
     is_email_verified = models.BooleanField(default=False)
     date_format = models.CharField(max_length=50, default='YYYY-MM-DD')
+    stripe_customer_id = models.CharField(max_length=255, null=True, blank=True)
     roles = models.ManyToManyField(Role, related_name='users', blank=True)
     
     USERNAME_FIELD = 'email'
@@ -88,4 +89,6 @@ class FileAsset(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
 

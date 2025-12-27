@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'rest_framework_simplejwt.token_blacklist',
     'api',
+    'payments',
 ]
 
 MIDDLEWARE = [
@@ -146,7 +147,7 @@ FRONTEND_URL = 'http://localhost:5173'
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
-#EMAIL_USE_TLS = True
+EMAIL_USE_TLS = True
 EMAIL_HOST_USER = config("EMAIL_ID")
 EMAIL_HOST_PASSWORD = config("APP_PASSWORD")
 DEFAULT_FROM_EMAIL = 'ea17learning@gmail.com'
@@ -215,3 +216,9 @@ LOGGING = {
         },
     },
 }
+
+# Stripe Configuration
+STRIPE_SECRET_KEY = config('STRIPE_SECRET_KEY', default='sk_test_your_test_key_here')
+STRIPE_PUBLISHABLE_KEY = config('STRIPE_PUBLISHABLE_KEY', default='pk_test_your_test_key_here')
+STRIPE_WEBHOOK_SECRET = config('STRIPE_WEBHOOK_SECRET', default='whsec_your_webhook_secret_here')
+

@@ -4,14 +4,22 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { verifyMagicLink } from '@/services/auth';
+import { useAuth } from '@/context/AuthContext';
 
 export function MagicLinkVerifyPage() {
     const { token } = useParams();
     const navigate = useNavigate();
+    const { fetchUser } = useAuth();
     const [status, setStatus] = useState('loading'); // loading, success, error
     const [message, setMessage] = useState('');
 
+    const hasVerified = React.useRef(false);
+
     useEffect(() => {
+        // Guard against React StrictMode double-mounting
+        if (hasVerified.current) return;
+        hasVerified.current = true;
+
         const verify = async () => {
             try {
                 const data = await verifyMagicLink(token);
@@ -28,11 +36,14 @@ export function MagicLinkVerifyPage() {
                 localStorage.setItem('accessToken', data.access);
                 localStorage.setItem('refreshToken', data.refresh);
                 
+                // Fetch user to update AuthContext
+                await fetchUser();
+                
                 setStatus('success');
                 toast.success('Logged in successfully!');
                 
                 // Redirect based on onboarding status
-                if (data.needs_onboarding) {
+                if (data.needs_password_setup) {
                     setTimeout(() => navigate('/onboarding'), 1500);
                 } else {
                     setTimeout(() => navigate('/dashboard'), 1500);

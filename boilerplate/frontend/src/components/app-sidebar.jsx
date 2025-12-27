@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Home, Settings, User, LogOut, ChartPie, Shield } from "lucide-react"
+import { Home, Settings, User, LogOut, ChartPie, Shield, CreditCard } from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import {
   Sidebar,
@@ -30,6 +30,11 @@ const items = [
     title: "Profile",
     url: "/profile",
     icon: User,
+  },
+  {
+    title: "Billing",
+    url: "/billing",
+    icon: CreditCard,
   },
   {
     title: "Settings",
